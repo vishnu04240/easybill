@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-e)tp=jgxmt1i$*dzezd9se=d2%jdhfww74yxj)n4sp5v_jy%bf
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # ✅ add this line
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -144,3 +145,6 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'your_gmail@gmail.com'
 EMAIL_HOST_PASSWORD = 'ktjtcothwcdxczoe'
 DEFAULT_FROM_EMAIL = 'vn04240@gmail.com'
+
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'

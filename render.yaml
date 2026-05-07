@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: easybill
+    env: python
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
+    startCommand: "gunicorn invoice_project.wsgi:application"
