@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block page_title %}Payments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Payments</div>
+    <a href="{% url 'bulk_payment_add' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus"></i> Add payment
+    </a>
+</div>
+
+<!-- Summary cards -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px;">
+    <div class="stat-card">
+        <div class="stat-label">Total payments</div>
+        <div class="stat-value purple">{{ payments|length }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total collected</div>
+        <div class="stat-value green">
+            ₹{% for p in payments %}{% if forloop.first %}0{% endif %}{% endfor %}
+            {{ total_collected }}
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Bulk payments</div>
+        <div class="stat-value" style="color:var(--accent);">{{ bulk_payments|length }}</div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex; gap:0; margin-bottom:0; border-bottom:1px solid var(--border);">
+    <button onclick="showTab('individual')" id="tab-individual"
+        style="padding:10px 20px; font-size:13px; font-weight:500; border:none; background:transparent; cursor:pointer; color:var(--accent); border-bottom:2px solid var(--accent);">
+        Individual payments
+    </button>
+    <button onclick="showTab('bulk')" id="tab-bulk"
+        style="padding:10px 20px; font-size:13px; font-weight:500; border:none; background:transparent; cursor:pointer; color:var(--text-secondary); border-bottom:2px solid transparent;">
+        Bulk payments
+    </button>
+</div>
+
+<!-- Individual payments tab -->
+<div id="tab-content-individual">
+    <div class="card" style="border-radius:0 0 12px 12px;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Invoice no</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Reference</th>
+                    <th style="text-align:right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr style="cursor:pointer;"
+                    onclick="window.location='{% url 'invoice_detail' payment.invoice.pk %}'">
+                    <td><strong>{{ payment.invoice.invoice_number }}</strong></td>
+                    <td>{{ payment.invoice.customer.name }}</td>
+                    <td>{{ payment.date }}</td>
+                    <td>
+                        <span class="badge badge-sent">
+                            {{ payment.get_payment_mode_display }}
+                        </span>
+                    </td>
+                    <td style="color:var(--text-muted);">
+                        {{ payment.reference_number|default:"-" }}
+                    </td>
+                    <td style="text-align:right; color:var(--success-text); font-weight:500;">
+                        ₹{{ payment.amount }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align:center; color:var(--text-muted); padding:30px;">
+                        No payments yet
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bulk payments tab -->
+<div id="tab-content-bulk" style="display:none;">
+    <div class="card" style="border-radius:0 0 12px 12px;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Reference</th>
+                    <th style="text-align:right;">Total amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bp in bulk_payments %}
+                <tr>
+                    <td><strong>{{ bp.customer.name }}</strong></td>
+                    <td>{{ bp.date }}</td>
+                    <td>
+                        <span class="badge badge-sent">
+                            {{ bp.get_payment_mode_display }}
+                        </span>
+                    </td>
+                    <td style="color:var(--text-muted);">
+                        {{ bp.reference_number|default:"-" }}
+                    </td>
+                    <td style="text-align:right; color:var(--success-text); font-weight:500;">
+                        ₹{{ bp.total_amount }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">
+                        No bulk payments yet
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function showTab(tab) {
+    document.getElementById('tab-content-individual').style.display = tab === 'individual' ? 'block' : 'none';
+    document.getElementById('tab-content-bulk').style.display = tab === 'bulk' ? 'block' : 'none';
+
+    document.getElementById('tab-individual').style.color = tab === 'individual' ? 'var(--accent)' : 'var(--text-secondary)';
+    document.getElementById('tab-bulk').style.color = tab === 'bulk' ? 'var(--accent)' : 'var(--text-secondary)';
+
+    document.getElementById('tab-individual').style.borderBottom = tab === 'individual' ? '2px solid var(--accent)' : '2px solid transparent';
+    document.getElementById('tab-bulk').style.borderBottom = tab === 'bulk' ? '2px solid var(--accent)' : '2px solid transparent';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block page_title %}Vendors{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Vendors</div>
+    <a href="{% url 'vendor_add' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus"></i> Add vendor
+    </a>
+</div>
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>GSTIN</th>
+                <th>City</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for vendor in vendors %}
+            <tr>
+                <td><strong>{{ vendor.name }}</strong></td>
+                <td>
+                    <code style="font-size:11px; background:var(--bg-tertiary); padding:2px 6px; border-radius:4px;">
+                        {{ vendor.gstin|default:"-" }}
+                    </code>
+                </td>
+                <td>{{ vendor.city|default:"-" }}</td>
+                <td>{{ vendor.phone|default:"-" }}</td>
+                <td>{{ vendor.email|default:"-" }}</td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        <a href="{% url 'vendor_edit' vendor.pk %}" class="btn btn-outline btn-sm">Edit</a>
+                        <form method="POST" action="{% url 'vendor_delete' vendor.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align:center; color:var(--text-muted); padding:30px;">
+                    No vendors yet
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

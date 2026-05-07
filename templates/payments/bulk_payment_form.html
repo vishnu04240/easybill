@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block page_title %}Add Payment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Add payment</div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+
+    <!-- Left — Form -->
+    <div class="card">
+        <div class="card-header">Payment details</div>
+        <div class="card-body">
+            <form method="POST" id="bulk-form">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <div style="color:var(--danger-text); font-size:12px; margin-top:4px;">
+                        {{ field.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="submit" class="btn btn-primary">Apply payment</button>
+                    <a href="{% url 'payment_list' %}" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right — Outstanding invoices preview -->
+    <div class="card">
+        <div class="card-header">Outstanding invoices</div>
+        <div class="card-body" id="invoices-preview">
+            <div style="font-size:13px; color:var(--text-muted);">
+                Select a customer to see outstanding invoices.
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const customerSelect = document.getElementById('id_customer');
+    const preview = document.getElementById('invoices-preview');
+
+    function loadInvoices(customerId) {
+        if (!customerId) {
+            preview.innerHTML = '<div style="font-size:13px; color:var(--text-muted);">Select a customer to see outstanding invoices.</div>';
+            return;
+        }
+        fetch(`/payments/customer-invoices/?customer_id=${customerId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.invoices.length === 0) {
+                    preview.innerHTML = '<div style="font-size:13px; color:var(--text-muted);">No outstanding invoices for this customer.</div>';
+                    return;
+                }
+                let total = 0;
+                let html = '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
+                html += '<thead><tr>';
+                html += '<th style="text-align:left; padding:6px 0; color:var(--text-muted); font-size:11px; border-bottom:1px solid var(--border);">Invoice</th>';
+                html += '<th style="text-align:right; padding:6px 0; color:var(--text-muted); font-size:11px; border-bottom:1px solid var(--border);">Total</th>';
+                html += '<th style="text-align:right; padding:6px 0; color:var(--text-muted); font-size:11px; border-bottom:1px solid var(--border);">Balance</th>';
+                html += '</tr></thead><tbody>';
+                data.invoices.forEach(inv => {
+                    total += parseFloat(inv.balance);
+                    html += `<tr>
+                        <td style="padding:8px 0; border-bottom:1px solid var(--border);">
+                            <strong>${inv.number}</strong>
+                        </td>
+                        <td style="text-align:right; padding:8px 0; border-bottom:1px solid var(--border); color:var(--text-secondary);">
+                            ₹${inv.total}
+                        </td>
+                        <td style="text-align:right; padding:8px 0; border-bottom:1px solid var(--border); color:var(--danger-text);">
+                            ₹${inv.balance}
+                        </td>
+                    </tr>`;
+                });
+                html += '</tbody>';
+                html += `<tfoot><tr>
+                    <td colspan="2" style="padding:8px 0; font-weight:500; color:var(--text-primary);">Total outstanding</td>
+                    <td style="text-align:right; padding:8px 0; font-weight:500; color:var(--accent);">₹${total.toFixed(2)}</td>
+                </tr></tfoot>`;
+                html += '</table>';
+                preview.innerHTML = html;
+            });
+    }
+
+    customerSelect.addEventListener('change', function() {
+        loadInvoices(this.value);
+    });
+
+    // Load on page if customer already selected
+    if (customerSelect.value) {
+        loadInvoices(customerSelect.value);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            color: #333;
+            margin: 0;
+            padding: 30px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .company-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        .invoice-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #0d6efd;
+            text-align: right;
+        }
+        .invoice-meta {
+            text-align: right;
+            color: #6c757d;
+        }
+        .bill-to {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .label {
+            font-size: 11px;
+            color: #6c757d;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        thead th {
+            background: #0d6efd;
+            color: white;
+            padding: 10px;
+            text-align: left;
+            font-size: 12px;
+        }
+        tbody td {
+            padding: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        tfoot td {
+            padding: 8px 10px;
+            font-weight: bold;
+        }
+        .grand-total {
+            background: #0d6efd;
+            color: white;
+        }
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #6c757d;
+            font-size: 11px;
+            border-top: 1px solid #e9ecef;
+            padding-top: 15px;
+        }
+        .badge-paid {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+        .badge-draft {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <div>
+        {% if company.logo %}
+        <img src="{{ company.logo.path }}" height="50" style="margin-bottom:10px"><br>
+        {% endif %}
+        <div class="company-name">{{ company.name }}</div>
+        <div style="color:#6c757d; margin-top:5px">
+            GSTIN: {{ company.gstin }}<br>
+            {{ company.address }}, {{ company.city }}<br>
+            {{ company.state }} - {{ company.pincode }}<br>
+            {{ company.phone }} | {{ company.email }}
+        </div>
+    </div>
+    <div>
+        <div class="invoice-title">INVOICE</div>
+        <div class="invoice-meta">
+            <strong>{{ invoice.invoice_number }}</strong><br>
+            Date: {{ invoice.date }}<br>
+            Due Date: {{ invoice.due_date }}<br>
+            {% if invoice.status == 'paid' %}
+                <span class="badge-paid">Paid</span>
+            {% else %}
+                <span class="badge-draft">{{ invoice.status|title }}</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bill To -->
+<div class="bill-to">
+    <div class="label">Bill To</div>
+    <strong>{{ invoice.customer.name }}</strong><br>
+    GSTIN: {{ invoice.customer.gstin }}<br>
+    {{ invoice.customer.address }}, {{ invoice.customer.city }}<br>
+    {{ invoice.customer.state }} - {{ invoice.customer.pincode }}<br>
+    {{ invoice.customer.phone }} | {{ invoice.customer.email }}
+</div>
+
+<!-- Items Table -->
+<table>
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>HSN</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Taxable</th>
+            <th>CGST</th>
+            <th>SGST</th>
+            <th>IGST</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.product.hsn_code }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>₹{{ item.rate }}</td>
+            <td>₹{{ item.taxable_amount }}</td>
+            <td>{{ item.cgst_rate }}% / ₹{{ item.cgst_amount }}</td>
+            <td>{{ item.sgst_rate }}% / ₹{{ item.sgst_amount }}</td>
+            <td>{{ item.igst_rate }}% / ₹{{ item.igst_amount }}</td>
+            <td>₹{{ item.total }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="5" style="text-align:right">Subtotal</td>
+            <td>₹{{ invoice.subtotal }}</td>
+            <td>₹{{ invoice.total_cgst }}</td>
+            <td>₹{{ invoice.total_sgst }}</td>
+            <td>₹{{ invoice.total_igst }}</td>
+            <td></td>
+        </tr>
+        <tr class="grand-total">
+            <td colspan="9" style="text-align:right">Grand Total</td>
+            <td>₹{{ invoice.grand_total }}</td>
+        </tr>
+    </tfoot>
+</table>
+
+{% if invoice.notes %}
+<div style="margin-top:10px">
+    <strong>Notes:</strong> {{ invoice.notes }}
+</div>
+{% endif %}
+
+<!-- Footer -->
+<div class="footer">
+    Thank you for your business! | {{ company.name }} | {{ company.email }}
+</div>
+
+</body>
+</html>

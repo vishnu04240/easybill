@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block page_title %}
+  Quotations
+{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div class="page-heading">Quotations</div>
+    <a href="{% url 'quotation_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Create quotation</a>
+  </div>
+  {% include 'includes/search_bar.html' with placeholder='Search by quotation no or customer...' show_status=True show_date=True status_choices=status_choices %}
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Quotation no</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Valid until</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for quotation in quotations %}
+          <tr onclick="window.location='{% url 'quotation_detail' quotation.pk %}'" style="cursor:pointer;">
+            <td>
+              <strong>{{ quotation.quotation_number }}</strong>
+            </td>
+            <td>{{ quotation.customer.name }}</td>
+            <td>{{ quotation.date }}</td>
+            <td>{{ quotation.valid_until }}</td>
+            <td>₹{{ quotation.grand_total }}</td>
+            <td>
+              {% if quotation.status == 'accepted' %}
+                <span class="badge badge-accepted">Accepted</span>
+              {% elif quotation.status == 'sent' %}
+                <span class="badge badge-sent">Sent</span>
+              {% elif quotation.status == 'rejected' %}
+                <span class="badge badge-rejected">Rejected</span>
+              {% else %}
+                <span class="badge badge-draft">Draft</span>
+              {% endif %}
+            </td>
+            <td onclick="event.stopPropagation();">
+              <div style="display:flex; gap:6px;">
+                <a href="{% url 'quotation_edit' quotation.pk %}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="POST" action="{% url 'quotation_delete' quotation.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">No quotations yet</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

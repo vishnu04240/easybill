@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block page_title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">{{ product.name }}</div>
+    <div style="display:flex; gap:8px;">
+        <a href="{% url 'stock_add' product.pk %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus"></i> Add stock
+        </a>
+        <a href="{% url 'product_edit' product.pk %}" class="btn btn-outline btn-sm">Edit</a>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+
+    <!-- Product details -->
+    <div class="card">
+        <div class="card-header">Product details</div>
+        <div class="card-body" style="font-size:13px;">
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+                <span style="color:var(--text-muted);">HSN Code</span>
+                <span>{{ product.hsn_code }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+                <span style="color:var(--text-muted);">Unit</span>
+                <span>{{ product.unit }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+                <span style="color:var(--text-muted);">Price</span>
+                <span>₹{{ product.price }}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0;">
+                <span style="color:var(--text-muted);">GST Rate</span>
+                <span>{{ product.gst_rate }}%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock summary -->
+    <div class="card">
+        <div class="card-header">Stock summary</div>
+        <div class="card-body">
+            <div style="text-align:center; padding:10px 0;">
+                <div style="font-size:40px; font-weight:600;
+                    {% if product.is_out_of_stock %}
+                        color:var(--danger-text);
+                    {% elif product.is_low_stock %}
+                        color:var(--warning-text);
+                    {% else %}
+                        color:var(--success-text);
+                    {% endif %}">
+                    {{ product.stock }}
+                </div>
+                <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">
+                    {{ product.unit }} available
+                </div>
+                <div style="margin-top:10px;">
+                    {% if product.is_out_of_stock %}
+                        <span class="badge badge-overdue">Out of stock</span>
+                    {% elif product.is_low_stock %}
+                        <span class="badge" style="background:var(--warning-bg); color:var(--warning-text);">
+                            Low stock — alert at {{ product.low_stock_alert }} units
+                        </span>
+                    {% else %}
+                        <span class="badge badge-paid">In stock</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Stock history -->
+<div class="card">
+    <div class="card-header">Stock history</div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Quantity</th>
+                <th>Note</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in stock_entries %}
+            <tr>
+                <td>{{ entry.date }}</td>
+                <td>
+                    {% if entry.entry_type == 'add' %}
+                        <span class="badge badge-paid">Added</span>
+                    {% elif entry.entry_type == 'reduce' %}
+                        <span class="badge badge-overdue">Reduced</span>
+                    {% else %}
+                        <span class="badge badge-sent">Returned</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if entry.entry_type == 'add' or entry.entry_type == 'return' %}
+                        <span style="color:var(--success-text);">+{{ entry.quantity }}</span>
+                    {% else %}
+                        <span style="color:var(--danger-text);">-{{ entry.quantity }}</span>
+                    {% endif %}
+                </td>
+                <td style="color:var(--text-muted);">{{ entry.note|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align:center; color:var(--text-muted); padding:30px;">
+                    No stock history yet
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

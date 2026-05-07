@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block page_title %}
+  Customers
+{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div class="page-heading">Customers</div>
+    <a href="{% url 'customer_add' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Add customer</a>
+  </div>
+
+  {% include 'includes/search_bar.html' with placeholder='Search by name, GSTIN or city...' %}
+
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>GSTIN</th>
+          <th>City</th>
+          <th>State</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+          <tr onclick="window.location='{% url 'customer_edit' customer.pk %}'" style="cursor:pointer;">
+            <td>
+              <strong>{{ customer.name }}</strong>
+            </td>
+            <td>
+              <code style="font-size:11px; background:var(--bg-tertiary); padding:2px 6px; border-radius:4px;">{{ customer.gstin }}</code>
+            </td>
+            <td>{{ customer.city }}</td>
+            <td>{{ customer.state }}</td>
+            <td>{{ customer.phone }}</td>
+            <td>{{ customer.email }}</td>
+            <td onclick="event.stopPropagation();">
+              <div style="display:flex; gap:6px;">
+                <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-outline btn-sm">Edit</a>
+                <a href="{% url 'customer_delete' customer.pk %}" class="btn btn-danger btn-sm">Delete</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">No customers yet</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

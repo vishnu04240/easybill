@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block page_title %}Confirm Receive{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:500px;">
+    <div class="card-body">
+        <div style="font-size:15px; font-weight:500; margin-bottom:8px; color:var(--text-primary);">
+            Mark as received?
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+            Marking <strong style="color:var(--text-primary);">{{ po.po_number }}</strong>
+            as received will automatically increase stock for all items:
+        </div>
+        <div style="background:var(--bg-secondary); border-radius:8px; padding:14px; margin-bottom:20px;">
+            {% for item in po.items.all %}
+            <div style="display:flex; justify-content:space-between; padding:4px 0; font-size:13px;">
+                <span style="color:var(--text-secondary);">{{ item.product.name }}</span>
+                <span style="color:var(--success-text);">+{{ item.quantity }} {{ item.product.unit }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display:flex; gap:8px;">
+                <button type="submit" class="btn btn-success">Yes mark as received</button>
+                <a href="{% url 'po_detail' po.pk %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

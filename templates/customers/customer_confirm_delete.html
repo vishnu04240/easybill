@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block page_title %}Delete Customer{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:450px;">
+    <div class="card-body">
+
+        {% if error %}
+        <!-- Cannot delete -->
+        <div style="font-size:15px; font-weight:500; margin-bottom:8px; color:var(--danger-text);">
+            Cannot delete this customer
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+            <strong style="color:var(--text-primary);">{{ customer.name }}</strong>
+            has linked data that must be removed first:
+        </div>
+        <div style="background:var(--bg-secondary); border-radius:8px; padding:14px; margin-bottom:20px; font-size:13px;">
+            {% if invoice_count %}
+            <div style="padding:4px 0; color:var(--danger-text);">
+                <i class="bi bi-file-earmark-text"></i>
+                {{ invoice_count }} invoice(s) linked
+            </div>
+            {% endif %}
+            {% if quotation_count %}
+            <div style="padding:4px 0; color:var(--danger-text);">
+                <i class="bi bi-file-earmark-check"></i>
+                {{ quotation_count }} quotation(s) linked
+            </div>
+            {% endif %}
+        </div>
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">
+            Please delete all linked invoices and quotations first
+            before deleting this customer.
+        </div>
+        <a href="{% url 'customer_list' %}" class="btn btn-outline">Go back</a>
+
+        {% else %}
+        <!-- Confirm delete -->
+        <div style="font-size:15px; font-weight:500; margin-bottom:8px; color:var(--text-primary);">
+            Delete customer?
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:20px;">
+            Are you sure you want to delete
+            <strong style="color:var(--text-primary);">{{ customer.name }}</strong>?
+            This action cannot be undone.
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display:flex; gap:8px;">
+                <button type="submit" class="btn btn-danger">Yes delete</button>
+                <a href="{% url 'customer_list' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

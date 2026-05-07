@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block page_title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Quotation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">{% if form.instance.pk %}Edit{% else %}Create{% endif %} quotation</div>
+</div>
+
+<form method="POST">
+    {% csrf_token %}
+    {{ formset.management_form }}
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+
+        <!-- Quotation details -->
+        <div class="card">
+            <div class="card-header">Quotation details</div>
+            <div class="card-body">
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <div style="color:var(--danger-text); font-size:12px; margin-top:4px;">
+                        {{ field.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Company info -->
+        <div class="card">
+            <div class="card-header">Your company</div>
+            <div class="card-body" style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                {% if company %}
+                <div style="font-size:15px; font-weight:500; color:var(--text-primary); margin-bottom:8px;">
+                    {{ company.name }}
+                </div>
+                GSTIN: {{ company.gstin }}<br>
+                State code: {{ company.state_code }}<br>
+                {{ company.address }}, {{ company.city }}<br>
+                {{ company.phone }}<br>
+                {{ company.email }}
+                {% else %}
+                <span style="color:var(--danger-text);">
+                    No company found. Please add company details in admin.
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Items -->
+    <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+            Quotation items
+            <button type="button" class="btn btn-outline btn-sm" onclick="addRow()">
+                <i class="bi bi-plus"></i> Add item
+            </button>
+        </div>
+        <table class="table" id="items-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Rate</th>
+                    <th>Remove</th>
+                </tr>
+            </thead>
+            <tbody id="formset-body">
+                {% for item_form in formset %}
+                <tr class="item-row">
+                    {{ item_form.id }}
+                    <td>{{ item_form.product }}</td>
+                    <td>{{ item_form.quantity }}</td>
+                    <td>{{ item_form.rate }}</td>
+                    <td>{{ item_form.DELETE }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Save quotation</button>
+        <a href="{% url 'quotation_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+
+</form>
+
+<script>
+function addRow() {
+    const body = document.getElementById('formset-body');
+    const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+    const rowCount = parseInt(totalForms.value);
+    const firstRow = body.querySelector('.item-row');
+    const newRow = firstRow.cloneNode(true);
+    newRow.innerHTML = newRow.innerHTML.replace(/-\d+-/g, `-${rowCount}-`);
+    newRow.querySelectorAll('input, select').forEach(input => {
+        if (input.type !== 'hidden') input.value = '';
+    });
+    const idInput = newRow.querySelector('input[name$="-id"]');
+    if (idInput) idInput.value = '';
+    body.appendChild(newRow);
+    totalForms.value = rowCount + 1;
+}
+</script>
+
+{% endblock %}

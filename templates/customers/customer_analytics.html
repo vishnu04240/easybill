@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% block page_title %}Customer Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Customer analytics</div>
+    <a href="{% url 'customer_list' %}" class="btn btn-outline btn-sm">
+        <i class="bi bi-people"></i> All customers
+    </a>
+</div>
+
+<!-- Filter Form -->
+<div class="card" style="margin-bottom:16px;">
+    <div class="card-body">
+        <form method="GET" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+
+            <!-- Filter type -->
+            <div>
+                <div class="form-label">Filter by</div>
+                <select name="filter_type" class="form-control" style="height:36px; width:160px;"
+                    onchange="toggleFilters(this.value)">
+                    <option value="year" {% if filter_type == 'year' %}selected{% endif %}>Year</option>
+                    <option value="month" {% if filter_type == 'month' %}selected{% endif %}>Month</option>
+                    <option value="custom" {% if filter_type == 'custom' %}selected{% endif %}>Custom range</option>
+                </select>
+            </div>
+
+            <!-- Year filter -->
+            <div id="year-filter" {% if filter_type != 'year' %}style="display:none;"{% endif %}>
+                <div class="form-label">Year</div>
+                <select name="year" class="form-control" style="height:36px; width:120px;">
+                    {% for y in year_list %}
+                    <option value="{{ y }}" {% if year == y|stringformat:'s' %}selected{% endif %}>
+                        {{ y }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Month filter -->
+            <div id="month-filter" {% if filter_type != 'month' %}style="display:none;"{% endif %}>
+                <div class="form-label">Month</div>
+                <input type="month" name="month" value="{{ month }}"
+                    class="form-control" style="height:36px; width:160px;">
+            </div>
+
+            <!-- Custom date range -->
+            <div id="custom-filter" style="display:flex; gap:8px;
+                {% if filter_type != 'custom' %}display:none;{% endif %}">
+                <div>
+                    <div class="form-label">From</div>
+                    <input type="date" name="date_from" value="{{ date_from }}"
+                        class="form-control" style="height:36px;">
+                </div>
+                <div>
+                    <div class="form-label">To</div>
+                    <input type="date" name="date_to" value="{{ date_to }}"
+                        class="form-control" style="height:36px;">
+                </div>
+            </div>
+
+            <!-- Segment -->
+            <div>
+                <div class="form-label">Segment</div>
+                <select name="segment" class="form-control" style="height:36px; width:160px;">
+                    <option value="active" {% if segment == 'active' %}selected{% endif %}>Active</option>
+                    <option value="new" {% if segment == 'new' %}selected{% endif %}>New</option>
+                    <option value="churned" {% if segment == 'churned' %}selected{% endif %}>Churned</option>
+                    <option value="at_risk" {% if segment == 'at_risk' %}selected{% endif %}>At risk</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="height:36px;">
+                <i class="bi bi-search"></i> Analyse
+            </button>
+            <a href="{% url 'customer_analytics' %}" class="btn btn-outline" style="height:36px;">
+                Clear
+            </a>
+
+        </form>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px;">
+    <div class="stat-card" style="cursor:pointer;"
+        onclick="window.location='?filter_type={{ filter_type }}&year={{ year }}&month={{ month }}&date_from={{ date_from }}&date_to={{ date_to }}&segment=active'">
+        <div class="stat-label">Active customers</div>
+        <div class="stat-value" style="color:var(--accent);">{{ active_count }}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+            Bought in {{ period_label }}
+        </div>
+    </div>
+    <div class="stat-card" style="cursor:pointer;"
+        onclick="window.location='?filter_type={{ filter_type }}&year={{ year }}&month={{ month }}&date_from={{ date_from }}&date_to={{ date_to }}&segment=new'">
+        <div class="stat-label">New customers</div>
+        <div class="stat-value green">{{ new_count }}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+            First purchase in {{ period_label }}
+        </div>
+    </div>
+    <div class="stat-card" style="cursor:pointer;"
+        onclick="window.location='?filter_type={{ filter_type }}&year={{ year }}&month={{ month }}&date_from={{ date_from }}&date_to={{ date_to }}&segment=churned'">
+        <div class="stat-label">Churned customers</div>
+        <div class="stat-value red">{{ churned_count }}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+            Stopped buying in {{ period_label }}
+        </div>
+    </div>
+    <div class="stat-card" style="cursor:pointer;"
+        onclick="window.location='?filter_type={{ filter_type }}&year={{ year }}&month={{ month }}&date_from={{ date_from }}&date_to={{ date_to }}&segment=at_risk'">
+        <div class="stat-label">At risk customers</div>
+        <div class="stat-value amber">{{ at_risk_count }}</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+            No purchase in 6 months
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="card">
+    <div class="card-header">
+        {% if segment == 'new' %}
+            New customers in {{ period_label }}
+        {% elif segment == 'churned' %}
+            Churned customers in {{ period_label }}
+        {% elif segment == 'at_risk' %}
+            At risk customers
+        {% else %}
+            Active customers in {{ period_label }}
+        {% endif %}
+        <span style="font-size:12px; color:var(--text-muted);">
+            {{ results|length }} customer(s)
+        </span>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>First purchase</th>
+                <th>Last purchase</th>
+                <th>Period invoices</th>
+                <th>Period revenue</th>
+                <th>Total revenue</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in results %}
+            <tr>
+                <td>
+                    <strong>{{ item.customer.name }}</strong><br>
+                    <span style="font-size:11px; color:var(--text-muted);">
+                        {{ item.customer.city }}, {{ item.customer.state }}
+                    </span>
+                </td>
+                <td style="font-size:13px;">{{ item.first_invoice_date }}</td>
+                <td style="font-size:13px;">
+                    {{ item.last_invoice_date }}
+                    {% if item.customer.last_invoice_date %}
+                        {% now "Y-m-d" as today_str %}
+                        {% if item.last_invoice_date|date:"Y-m-d" < today_str %}
+                            <br>
+                            <span style="font-size:11px; color:var(--danger-text);">
+                                <i class="bi bi-clock"></i>
+                                {{ item.last_invoice_date|timesince }} ago
+                            </span>
+                        {% endif %}
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-size:13px;">{{ item.period_invoice_count }}</span>
+                </td>
+                <td style="font-size:13px; color:var(--success-text);">
+                    ₹{{ item.period_revenue }}
+                </td>
+                <td style="font-size:13px; font-weight:500;">
+                    ₹{{ item.total_revenue }}
+                </td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        <a href="{% url 'customer_edit' item.customer.pk %}"
+                            class="btn btn-outline btn-sm">Edit</a>
+                        <a href="{% url 'invoice_list' %}?search={{ item.customer.name }}"
+                            class="btn btn-outline btn-sm">Invoices</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align:center; color:var(--text-muted); padding:40px;">
+                    {% if segment == 'new' %}
+                        No new customers found in {{ period_label }}
+                    {% elif segment == 'churned' %}
+                        No churned customers found in {{ period_label }}
+                    {% elif segment == 'at_risk' %}
+                        No at risk customers found
+                    {% else %}
+                        No active customers found in {{ period_label }}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function toggleFilters(value) {
+    document.getElementById('year-filter').style.display = value === 'year' ? 'block' : 'none';
+    document.getElementById('month-filter').style.display = value === 'month' ? 'block' : 'none';
+    document.getElementById('custom-filter').style.display = value === 'custom' ? 'flex' : 'none';
+}
+</script>
+{% endblock %}

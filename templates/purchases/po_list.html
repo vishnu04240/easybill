@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block page_title %}
+  Purchase Orders
+{% endblock %}
+{% include 'includes/search_bar.html' with placeholder='Search by PO number or vendor...' show_status=True show_date=True status_choices=po_status_choices %}
+
+{% block content %}
+  <div class="page-header">
+    <div class="page-heading">Purchase orders</div>
+    <div style="display:flex; gap:8px;">
+      <a href="{% url 'vendor_list' %}" class="btn btn-outline btn-sm"><i class="bi bi-people"></i> Vendors</a>
+      <a href="{% url 'po_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Create PO</a>
+    </div>
+  </div>
+  {% include 'includes/search_bar.html' with placeholder='Search by PO number or vendor...' show_status=True show_date=True status_choices=po_status_choices %}
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>PO number</th>
+          <th>Vendor</th>
+          <th>Date</th>
+          <th>Expected delivery</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for po in pos %}
+          <tr onclick="window.location='{% url 'po_detail' po.pk %}'" style="cursor:pointer;">
+            <td>
+              <strong>{{ po.po_number }}</strong>
+            </td>
+            <td>{{ po.vendor.name }}</td>
+            <td>{{ po.date }}</td>
+            <td>{{ po.expected_delivery|default:'-' }}</td>
+            <td>₹{{ po.total_amount }}</td>
+            <td>
+              {% if po.status == 'received' %}
+                <span class="badge badge-paid">Received</span>
+              {% elif po.status == 'sent' %}
+                <span class="badge badge-sent">Sent</span>
+              {% elif po.status == 'cancelled' %}
+                <span class="badge badge-overdue">Cancelled</span>
+              {% else %}
+                <span class="badge badge-draft">Draft</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center; color:var(--text-muted); padding:30px;">No purchase orders yet</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

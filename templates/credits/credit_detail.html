@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block page_title %}Credit — {{ customer.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">{{ customer.name }} — Credits</div>
+    <div style="display:flex; gap:8px;">
+        <a href="{% url 'refund_credit' customer.pk %}" class="btn btn-danger btn-sm">
+            <i class="bi bi-arrow-return-left"></i> Refund
+        </a>
+    </div>
+</div>
+
+<!-- Credit balance card -->
+<div class="card" style="max-width:300px; margin-bottom:16px;">
+    <div class="card-body" style="text-align:center; padding:24px;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">
+            Available credit balance
+        </div>
+        <div style="font-size:32px; font-weight:600; color:var(--success-text);">
+            ₹{{ credit.balance }}
+        </div>
+    </div>
+</div>
+
+<!-- Transaction history -->
+<div class="card">
+    <div class="card-header">Credit history</div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Invoice</th>
+                <th>Note</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tx in transactions %}
+            <tr>
+                <td>{{ tx.date }}</td>
+                <td>
+                    {% if tx.transaction_type == 'credited' %}
+                        <span class="badge badge-paid">Credited</span>
+                    {% elif tx.transaction_type == 'used' %}
+                        <span class="badge badge-sent">Used</span>
+                    {% else %}
+                        <span class="badge badge-overdue">Refunded</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if tx.transaction_type == 'credited' %}
+                        <span style="color:var(--success-text);">+₹{{ tx.amount }}</span>
+                    {% else %}
+                        <span style="color:var(--danger-text);">-₹{{ tx.amount }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if tx.invoice %}
+                        <a href="{% url 'invoice_detail' tx.invoice.pk %}"
+                           style="color:var(--accent);">
+                            {{ tx.invoice.invoice_number }}
+                        </a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td style="color:var(--text-muted);">{{ tx.note|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">
+                    No transactions yet
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

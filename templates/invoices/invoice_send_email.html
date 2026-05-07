@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block page_title %}Send Invoice{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Send invoice — {{ invoice.invoice_number }}</div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+
+    <!-- Left — Email form -->
+    <div class="card">
+        <div class="card-header">Email details</div>
+        <div class="card-body">
+
+            {% if error %}
+            <div style="background:var(--danger-bg); color:var(--danger-text); padding:12px 14px; border-radius:8px; margin-bottom:16px; font-size:13px;">
+                <strong>Failed to send:</strong> {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label class="form-label">To</label>
+                    <input type="text"
+                        value="{{ invoice.customer.email }}"
+                        class="form-control"
+                        readonly
+                        style="background:var(--bg-secondary);">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Subject</label>
+                    <input type="text"
+                        value="Invoice {{ invoice.invoice_number }} from {{ company.name }}"
+                        class="form-control"
+                        readonly
+                        style="background:var(--bg-secondary);">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Additional message (optional)</label>
+                    <textarea name="message"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Add a personal message..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Attachment</label>
+                    <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--bg-secondary); border-radius:8px; font-size:13px; color:var(--text-secondary);">
+                        <i class="bi bi-file-earmark-pdf" style="color:var(--danger-text); font-size:16px;"></i>
+                        invoice_{{ invoice.invoice_number }}.pdf
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Send email
+                    </button>
+                    <a href="{% url 'invoice_detail' invoice.pk %}" class="btn btn-outline">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right — Preview -->
+    <div class="card">
+        <div class="card-header">Email preview</div>
+        <div class="card-body" style="font-size:13px; color:var(--text-secondary); line-height:1.9;">
+            <div style="margin-bottom:12px;">
+                <span style="color:var(--text-muted);">To:</span>
+                <strong style="color:var(--text-primary); margin-left:8px;">
+                    {{ invoice.customer.email }}
+                </strong>
+            </div>
+            <div style="margin-bottom:16px;">
+                <span style="color:var(--text-muted);">Subject:</span>
+                <strong style="color:var(--text-primary); margin-left:8px;">
+                    Invoice {{ invoice.invoice_number }} from {{ company.name }}
+                </strong>
+            </div>
+            <div style="background:var(--bg-secondary); border-radius:8px; padding:14px; white-space:pre-line; font-size:12px; line-height:1.9;">
+Dear {{ invoice.customer.name }},
+
+Please find attached invoice {{ invoice.invoice_number }}
+for Rs.{{ invoice.grand_total }}.
+
+Due Date: {{ invoice.due_date }}
+
+[Your additional message here]
+
+Thank you for your business!
+
+Regards,
+{{ company.name }}
+{{ company.phone }}
+{{ company.email }}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

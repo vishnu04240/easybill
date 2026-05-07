@@ -1,0 +1,189 @@
+<div style="display:flex; gap:8px; align-items:center; margin-bottom:16px; position:relative;">
+
+    <form method="GET" id="search-form-{{ placeholder|slugify }}" style="display:flex; gap:8px; flex:1; align-items:center;">
+
+        <!-- Search input -->
+        <div style="flex:1; position:relative;">
+            <i class="bi bi-search" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:13px;"></i>
+            <input type="text"
+                name="search"
+                value="{{ search }}"
+                placeholder="{{ placeholder|default:'Search...' }}"
+                style="width:100%; padding:8px 12px 8px 32px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--bg-primary); color:var(--text-primary); outline:none; height:36px; transition:border 0.15s;"
+                onfocus="this.style.borderColor='var(--accent)'"
+                onblur="this.style.borderColor='var(--border)'">
+        </div>
+
+        <!-- Hidden filter fields -->
+        {% if show_status %}
+        <input type="hidden" name="status" id="status-input-{{ placeholder|slugify }}" value="{{ status }}">
+        {% endif %}
+        {% if show_date %}
+        <input type="hidden" name="date_from" id="date-from-input-{{ placeholder|slugify }}" value="{{ date_from }}">
+        <input type="hidden" name="date_to" id="date-to-input-{{ placeholder|slugify }}" value="{{ date_to }}">
+        {% endif %}
+        {% if show_stock %}
+        <input type="hidden" name="stock" id="stock-input-{{ placeholder|slugify }}" value="{{ stock_filter }}">
+        {% endif %}
+
+        <!-- Search button -->
+        <button type="submit"
+            style="padding:0 16px; height:36px; background:var(--accent); color:white; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap;">
+            <i class="bi bi-search"></i> Search
+        </button>
+
+        <!-- Filter button -->
+        {% if show_status or show_date or show_stock %}
+        <div style="position:relative;">
+            <button type="button"
+                onclick="toggleFilter('{{ placeholder|slugify }}')"
+                style="padding:0 14px; height:36px; background:var(--bg-primary); color:var(--text-secondary); border:1px solid var(--border); border-radius:8px; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px; position:relative; white-space:nowrap;">
+                <i class="bi bi-funnel"></i> Filter
+                {% if status or date_from or date_to or stock_filter %}
+                <span style="position:absolute; top:-5px; right:-5px; width:16px; height:16px; background:var(--accent); color:white; border-radius:50%; font-size:10px; display:flex; align-items:center; justify-content:center; font-weight:600;">
+                    !
+                </span>
+                {% endif %}
+            </button>
+
+            <!-- Dropdown -->
+            <div id="filter-dropdown-{{ placeholder|slugify }}"
+                style="display:none; position:absolute; right:0; top:44px; z-index:200; background:var(--bg-primary); border:1px solid var(--border); border-radius:12px; padding:18px; width:300px; box-shadow:0 8px 24px rgba(83,74,183,0.12);">
+
+                {% if show_status %}
+                <div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">
+                        Status
+                    </div>
+                    <select id="status-select-{{ placeholder|slugify }}"
+                        style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--bg-primary); color:var(--text-primary); outline:none; cursor:pointer; height:36px;"
+                        onfocus="this.style.borderColor='var(--accent)'"
+                        onblur="this.style.borderColor='var(--border)'">
+                        <option value="">All status</option>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if show_stock %}
+                <div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">
+                        Stock
+                    </div>
+                    <select id="stock-select-{{ placeholder|slugify }}"
+                        style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:var(--bg-primary); color:var(--text-primary); outline:none; cursor:pointer; height:36px;"
+                        onfocus="this.style.borderColor='var(--accent)'"
+                        onblur="this.style.borderColor='var(--border)'">
+                        <option value="">All stock</option>
+                        <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low stock</option>
+                        <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Out of stock</option>
+                    </select>
+                </div>
+                {% endif %}
+
+                {% if show_date %}
+                <div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">
+                        Date range
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">From</div>
+                            <input type="date"
+                                id="date-from-{{ placeholder|slugify }}"
+                                value="{{ date_from }}"
+                                style="width:100%; padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:12px; background:var(--bg-primary); color:var(--text-primary); outline:none; height:34px;"
+                                onfocus="this.style.borderColor='var(--accent)'"
+                                onblur="this.style.borderColor='var(--border)'">
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">To</div>
+                            <input type="date"
+                                id="date-to-{{ placeholder|slugify }}"
+                                value="{{ date_to }}"
+                                style="width:100%; padding:7px 8px; border:1px solid var(--border); border-radius:8px; font-size:12px; background:var(--bg-primary); color:var(--text-primary); outline:none; height:34px;"
+                                onfocus="this.style.borderColor='var(--accent)'"
+                                onblur="this.style.borderColor='var(--border)'">
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Divider -->
+                <div style="border-top:1px solid var(--border); margin-bottom:12px;"></div>
+
+                <!-- Actions -->
+                <div style="display:flex; gap:8px;">
+                    <button type="button"
+                        onclick="clearFilters('{{ placeholder|slugify }}', '{{ request.path }}')"
+                        style="flex:1; padding:8px; background:transparent; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-secondary); cursor:pointer;">
+                        Clear
+                    </button>
+                    <button type="button"
+                        onclick="applyFilters('{{ placeholder|slugify }}')"
+                        style="flex:2; padding:8px; background:var(--accent); color:white; border:none; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer;">
+                        Apply filters
+                    </button>
+                </div>
+
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Clear all -->
+        {% if search or status or date_from or date_to or stock_filter %}
+        <a href="{{ request.path }}"
+            style="padding:0 12px; height:36px; display:flex; align-items:center; gap:4px; border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-secondary); text-decoration:none; white-space:nowrap;">
+            <i class="bi bi-x"></i> Clear
+        </a>
+        {% endif %}
+
+    </form>
+</div>
+
+<script>
+function toggleFilter(id) {
+    const dropdown = document.getElementById('filter-dropdown-' + id);
+    const isVisible = dropdown.style.display === 'block';
+    // Close all dropdowns first
+    document.querySelectorAll('[id^="filter-dropdown-"]').forEach(d => d.style.display = 'none');
+    // Toggle current
+    dropdown.style.display = isVisible ? 'none' : 'block';
+}
+
+function applyFilters(id) {
+    const statusSelect = document.getElementById('status-select-' + id);
+    const stockSelect = document.getElementById('stock-select-' + id);
+    const dateFrom = document.getElementById('date-from-' + id);
+    const dateTo = document.getElementById('date-to-' + id);
+    const statusInput = document.getElementById('status-input-' + id);
+    const stockInput = document.getElementById('stock-input-' + id);
+    const dateFromInput = document.getElementById('date-from-input-' + id);
+    const dateToInput = document.getElementById('date-to-input-' + id);
+
+    if (statusSelect && statusInput) statusInput.value = statusSelect.value;
+    if (stockSelect && stockInput) stockInput.value = stockSelect.value;
+    if (dateFrom && dateFromInput) dateFromInput.value = dateFrom.value;
+    if (dateTo && dateToInput) dateToInput.value = dateTo.value;
+
+    document.getElementById('search-form-' + id).submit();
+}
+
+function clearFilters(id, path) {
+    window.location.href = path;
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('[onclick^="toggleFilter"]') &&
+        !e.target.closest('[id^="filter-dropdown-"]')) {
+        document.querySelectorAll('[id^="filter-dropdown-"]').forEach(d => {
+            d.style.display = 'none';
+        });
+    }
+});
+</script>

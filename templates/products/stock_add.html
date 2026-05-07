@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block page_title %}Add Stock{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">Add stock — {{ product.name }}</div>
+</div>
+
+<div class="card" style="max-width:500px;">
+    <div class="card-body">
+        <div style="background:var(--bg-secondary); border-radius:8px; padding:12px; margin-bottom:16px; font-size:13px;">
+            <div style="color:var(--text-muted); margin-bottom:4px;">Current stock</div>
+            <div style="font-size:20px; font-weight:500; color:var(--accent);">
+                {{ product.stock }} {{ product.unit }}
+            </div>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <div style="color:var(--danger-text); font-size:12px; margin-top:4px;">
+                    {{ field.errors }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <button type="submit" class="btn btn-primary">Add stock</button>
+                <a href="{% url 'product_detail' product.pk %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

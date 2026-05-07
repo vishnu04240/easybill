@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block page_title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Invoice{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-heading">{% if form.instance.pk %}Edit{% else %}Create{% endif %} invoice</div>
+</div>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <!-- Stock errors -->
+    {% if stock_errors %}
+    <div style="background:var(--danger-bg); color:var(--danger-text); padding:14px 16px; border-radius:8px; margin-bottom:16px; font-size:13px;">
+        <strong>⚠️ Insufficient stock:</strong>
+        <ul style="margin:8px 0 0 16px;">
+            {% for error in stock_errors %}
+            <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Form errors -->
+    {% if form.errors %}
+    <div style="background:var(--danger-bg); color:var(--danger-text); padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13px;">
+        <strong>Please fix these errors:</strong>
+        {{ form.errors }}
+    </div>
+    {% endif %}
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+
+        <!-- Invoice details -->
+        <div class="card">
+            <div class="card-header">Invoice details</div>
+            <div class="card-body">
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <div style="color:var(--danger-text); font-size:12px; margin-top:4px;">
+                        {{ field.errors }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Company info -->
+        <div class="card">
+            <div class="card-header">Your company</div>
+            <div class="card-body" style="font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                {% if company %}
+                <div style="font-size:15px; font-weight:500; color:var(--text-primary); margin-bottom:8px;">
+                    {{ company.name }}
+                </div>
+                GSTIN: {{ company.gstin }}<br>
+                State code: {{ company.state_code }}<br>
+                {{ company.address }}, {{ company.city }}<br>
+                {{ company.phone }}<br>
+                {{ company.email }}
+                {% else %}
+                <span style="color:var(--danger-text);">
+                    No company found. Please add company details in admin.
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Invoice items -->
+    <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+            Invoice items
+            <button type="button" class="btn btn-outline btn-sm" onclick="addRow()">
+                <i class="bi bi-plus"></i> Add item
+            </button>
+        </div>
+        {{ formset.management_form }}
+        <table class="table" id="items-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Available stock</th>
+                    <th>Quantity</th>
+                    <th>Rate</th>
+                    <th>Remove</th>
+                </tr>
+            </thead>
+            <tbody id="formset-body">
+                {% for item_form in formset %}
+                <tr class="item-row">
+                    {{ item_form.id }}
+                    <td>{{ item_form.product }}</td>
+                    <td>
+                        {% if item_form.instance.pk %}
+                            <span style="font-size:12px; color:var(--text-muted);">
+                                {{ item_form.instance.product.stock }} {{ item_form.instance.product.unit }}
+                            </span>
+                        {% else %}
+                            <span style="font-size:12px; color:var(--text-muted);" id="stock-{{ forloop.counter0 }}">
+                                —
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item_form.quantity }}</td>
+                    <td>{{ item_form.rate }}</td>
+                    <td>{{ item_form.DELETE }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-primary">Save invoice</button>
+        <a href="{% url 'invoice_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+
+</form>
+
+<script>
+// Add new row
+function addRow() {
+    const body = document.getElementById('formset-body');
+    const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+    const rowCount = parseInt(totalForms.value);
+    const firstRow = body.querySelector('.item-row');
+    const newRow = firstRow.cloneNode(true);
+    newRow.innerHTML = newRow.innerHTML.replace(/-\d+-/g, `-${rowCount}-`);
+    newRow.querySelectorAll('input, select').forEach(input => {
+        if (input.type !== 'hidden') {
+            input.value = '';
+        }
+    });
+    // Clear id field for new row
+    const idInput = newRow.querySelector('input[name$="-id"]');
+    if (idInput) idInput.value = '';
+    // Clear stock display
+    const stockSpan = newRow.querySelector('span[id^="stock-"]');
+    if (stockSpan) {
+        stockSpan.id = `stock-${rowCount}`;
+        stockSpan.textContent = '—';
+    }
+    body.appendChild(newRow);
+    totalForms.value = rowCount + 1;
+
+    // Add change listener to new product select
+    const newSelect = newRow.querySelector('select[name$="-product"]');
+    if (newSelect) {
+        newSelect.addEventListener('change', function() {
+            updateStock(this, rowCount);
+        });
+    }
+}
+
+// Show stock when product selected
+function updateStock(selectEl, index) {
+    const productId = selectEl.value;
+    const stockSpan = document.getElementById(`stock-${index}`);
+    if (!productId || !stockSpan) return;
+
+    fetch(`/products/stock/${productId}/`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.stock !== undefined) {
+                stockSpan.textContent = `${data.stock} ${data.unit}`;
+                if (data.stock <= 0) {
+                    stockSpan.style.color = 'var(--danger-text)';
+                } else if (data.stock <= data.low_stock_alert) {
+                    stockSpan.style.color = 'var(--warning-text)';
+                } else {
+                    stockSpan.style.color = 'var(--success-text)';
+                }
+            }
+        });
+}
+
+// Add listeners to existing rows
+document.querySelectorAll('select[name$="-product"]').forEach((select, index) => {
+    select.addEventListener('change', function() {
+        updateStock(this, index);
+    });
+});
+</script>
+
+{% endblock %}

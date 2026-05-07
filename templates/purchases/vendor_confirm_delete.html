@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block page_title %}Delete Vendor{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:450px;">
+    <div class="card-body">
+        <div style="font-size:15px; font-weight:500; margin-bottom:8px; color:var(--text-primary);">
+            Delete vendor?
+        </div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:20px;">
+            Are you sure you want to delete
+            <strong style="color:var(--text-primary);">{{ vendor.name }}</strong>?
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <div style="display:flex; gap:8px;">
+                <button type="submit" class="btn btn-danger">Yes delete</button>
+                <a href="{% url 'vendor_list' %}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

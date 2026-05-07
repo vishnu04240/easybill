@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block page_title %}
+  Invoices
+{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div class="page-heading">Invoices</div>
+    <a href="{% url 'invoice_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Create invoice</a>
+  </div>
+  {% include 'includes/search_bar.html' with placeholder='Search by invoice no or customer...' show_status=True show_date=True status_choices=status_choices %}
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Invoice no</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Due date</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for invoice in invoices %}
+          <tr onclick="window.location='{% url 'invoice_detail' invoice.pk %}'" style="cursor:pointer;">
+            <td>
+              <strong>{{ invoice.invoice_number }}</strong>
+            </td>
+            <td>{{ invoice.customer.name }}</td>
+            <td>{{ invoice.date }}</td>
+            <td>{{ invoice.due_date }}</td>
+            <td>₹{{ invoice.grand_total }}</td>
+            <td>
+              {% if invoice.status == 'paid' %}
+                <span class="badge badge-paid">Paid</span>
+              {% elif invoice.status == 'sent' %}
+                <span class="badge badge-sent">Sent</span>
+              {% elif invoice.status == 'partial' %}
+                <span class="badge" style="background:var(--warning-bg); color:var(--warning-text);">Partial</span>
+              {% elif invoice.status == 'overdue' %}
+                <span class="badge badge-overdue">Overdue</span>
+              {% else %}
+                <span class="badge badge-draft">Draft</span>
+              {% endif %}
+            </td>
+            <td onclick="event.stopPropagation();">
+              <div style="display:flex; gap:6px;">
+                <a href="{% url 'invoice_edit' invoice.pk %}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="POST" action="{% url 'invoice_delete' invoice.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">No invoices yet</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
